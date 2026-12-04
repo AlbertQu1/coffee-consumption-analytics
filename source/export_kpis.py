@@ -196,6 +196,7 @@ def build_snapshot(cfg, conn) -> dict:
     bolsa_actual = None
     if not active_forecast.empty:
         row = active_forecast.iloc[0]
+        model_close = row["opened_date"] + pd.Timedelta(days=round(row["predicted_cycle_days"]))
         bolsa_actual = to_py(
             {
                 "coffee_name": row["coffee_name"],
@@ -209,6 +210,8 @@ def build_snapshot(cfg, conn) -> dict:
                 "rate_close_date": row["estimated_close_date"],
                 "season_remaining_days": row["forecast_remaining_days"],
                 "season_close_date": row["forecast_completion_date"],
+                "model_close_date": model_close,
+                "model_remaining_days": (model_close - pd.Timestamp(date.today())).days,
             }
         )
 

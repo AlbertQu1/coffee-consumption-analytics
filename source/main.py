@@ -36,7 +36,7 @@ from calculations import (
     cup_size_breakdown,
     top_coffees,
     rank_efficiency,
-    forecast_next_month,
+    same_month_last_year,
     forecast_active_bag_completion,
     maintenance_alerts,
     purchases_by_location,
@@ -168,7 +168,7 @@ def main():
 
     monthly = monthly_consumption(df_prep, df_vacations)
     monthly = flag_atypical_months(monthly, df_vacations, df_visits)
-    forecast = forecast_next_month(monthly)
+    forecast = same_month_last_year(monthly)
     active_forecast = forecast_active_bag_completion(active_bag_eta, forecast, df_vacations)
     print_bag_status(active_bag_eta, active_forecast)
 

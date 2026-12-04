@@ -114,6 +114,12 @@ def insert_bag_prediction(conn, bag_id, predicted_total_cups, predicted_cycle_da
                 INSERT INTO bag_predictions
                     (bag_id, predicted_total_cups, predicted_cycle_days, cups_model, duration_model)
                 VALUES (:bag_id, :predicted_total_cups, :predicted_cycle_days, :cups_model, :duration_model)
+                ON CONFLICT (bag_id, prediction_date) DO UPDATE SET
+                        predicted_total_cups = EXCLUDED.predicted_total_cups,
+                        predicted_cycle_days = EXCLUDED.predicted_cycle_days,
+                        cups_model           = EXCLUDED.cups_model,
+                        duration_model       = EXCLUDED.duration_model,
+                        created_at           = CURRENT_TIMESTAMP
             """),
             {
                 "bag_id": bag_id,

@@ -352,13 +352,13 @@ def monthly_consumption(df_prep: pd.DataFrame, df_vacations: pd.DataFrame | None
     return monthly
 
 
-def forecast_next_month(monthly: pd.DataFrame, reference_date=None) -> dict:
+def same_month_last_year(monthly: pd.DataFrame, reference_date=None, months_ahead: int = 0) -> dict:
     if reference_date is None:
         reference_date = pd.Timestamp(datetime.now().date())
-    next_month = (reference_date.replace(day=1) + pd.DateOffset(months=1)).to_period(
+    target_month = (reference_date.replace(day=1) + pd.DateOffset(months=months_ahead)).to_period(
         "M"
     )
-    reference_period = next_month - 12
+    reference_period = target_month - 12
     if reference_period not in monthly.index:
         return {"reference_period": str(reference_period), "cups_per_day": None}
     return {
@@ -673,19 +673,25 @@ def prediction_accuracy(df_bags: pd.DataFrame, df_predictions: pd.DataFrame) -> 
     closed = df_bags[df_bags["status"] == "CLOSED"][["id", "coffee_name", "closed_date", "total_cups", "cycle_days"]]
     last_five_closed = closed.sort_values("closed_date", ascending=False).head(5)
 
-    latest_predictions = (
-        df_predictions.sort_values("id")
-        .groupby("bag_id", as_index=False)
-        .last()
-    )
+    preds = df_predictions.sort_values("id")
+    first_pred = preds.drop_duplicates("bag_id", keep="first")
+    last_pred = preds.drop_duplicates("bag_id", keep="last")[
+        ["bag_id", "prediction_date", "predicted_total_cups", "predicted_cycle_days"]
+    ]
+    both = first_pred.merge(last_pred, on="bag_id", suffixes=("", "_latest"))
 
-    merged = latest_predictions.merge(last_five_closed, left_on="bag_id", right_on="id", how="inner")
+    merged = both.merge(last_five_closed, left_on="bag_id", right_on="id", how="inner")
     merged["cups_error"] = merged["predicted_total_cups"] - merged["total_cups"]
     merged["days_error"] = merged["predicted_cycle_days"] - merged["cycle_days"]
+    merged["cups_error_latest"] = merged["predicted_total_cups_latest"] - merged["total_cups"]
+    merged["days_error_latest"] = merged["predicted_cycle_days_latest"] - merged["cycle_days"]
     return merged[[
         "coffee_name", "prediction_date", "predicted_total_cups", "total_cups", "cups_error",
-        "predicted_cycle_days", "cycle_days", "days_error", "cups_model", "duration_model",
+        "predicted_cycle_days", "cycle_days", "days_error",
+        "prediction_date_latest", "cups_error_latest", "days_error_latest",
+        "cups_model", "duration_model",
     ]]
+    
     
 def flag_atypical_months(monthly: pd.DataFrame, vacations: pd.DataFrame, visits: pd.DataFrame) -> pd.DataFrame:
     monthly = monthly.copy()
